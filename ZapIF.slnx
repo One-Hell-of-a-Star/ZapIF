@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Cliente/Cliente.csproj" Id="4a3339d3-ac10-46da-a0e9-6318f6ed833e" />
+  <Project Path="Servidor/Servidor.csproj" />
+  <Project Path="ZapEssencial/ZapEssencial.csproj" Id="a8ffec7a-60e8-49c1-a736-dbe43742771d" />
+</Solution>
