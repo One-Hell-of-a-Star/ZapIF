@@ -12,19 +12,13 @@ namespace ZapEssencial
     {
         CanalArquivo canal;
         IRepositorioMensagens guardador;
-        DirectoryInfo currentDir = new DirectoryInfo(AppContext.BaseDirectory);
+        
         string raizCanal;
 
-        public Servico(IRepositorioMensagens algo)
+        public Servico(IRepositorioMensagens algo, string servidor)
         {
             guardador = algo;
-            // Sobe a árvore de pastas até achar a pasta raiz do projeto
-            while (currentDir != null && currentDir.GetFiles("IFBigMens.slnx").Length == 0)
-            {
-                currentDir = currentDir.Parent;
-            }
-
-            raizCanal = Path.Combine(currentDir.FullName.ToString(), "Servidor\\mensageiro\\canal");
+            raizCanal = servidor;
         }
 
         public int Resumir()

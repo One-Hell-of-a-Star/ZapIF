@@ -9,16 +9,11 @@ namespace Servidor
         static void Main(string[] args)
         {
             List<string> usuariosOnline = new List<string>();
-            DirectoryInfo currentDir = new DirectoryInfo(AppContext.BaseDirectory);
             AnalistaProtocolo analista = new AnalistaProtocolo();
             // Sobe a árvore de pastas até achar a pasta raiz do projeto
-            while (currentDir != null && currentDir.GetFiles("ZapIF.slnx").Length == 0)
-            {
-                currentDir = currentDir.Parent;
-            }
 
-            string raizCanal = Path.Combine(currentDir.FullName.ToString(), "Servidor\\mensageiro\\canal");
-            string pastaDados = Path.Combine(currentDir.FullName.ToString(), "ocorrido");
+            string raizCanal = Path.Combine("C:\\Users\\", Environment.UserName, "\\.ZapIF\\Servidor\\mensageiro\\canal");
+            string pastaDados = Path.Combine("C:\\Users\\", Environment.UserName, "\\.ZapIF\\Servidor\\"); ;
 
             RepositorioEmArquivo repositorio = new RepositorioEmArquivo("SISTEMA", pastaDados);
 

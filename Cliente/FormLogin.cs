@@ -28,7 +28,9 @@ namespace Cliente
                 return;
             }
 
-            servico = new Servico(new RepositorioEmArquivo(txtApelido.Text, Path.Combine(AppContext.BaseDirectory, "Contatos")));
+            servico = new Servico(new RepositorioEmArquivo(txtApelido.Text, Path.Combine(AppContext.BaseDirectory, "Contatos")), Path.Combine("C:\\Users\\", Environment.UserName, "\\.ZapIF\\Servidor\\mensageiro\\canal")
+                
+                );
             try
             {
                 servico.Logar(txtApelido.Text);
