@@ -39,7 +39,7 @@ namespace Cliente
         {
             try
             {
-                servico.Enviar(txtMensagem.Text, usuarioAtual, "lstContatos.SelectedItem.ToString()");
+                servico.Enviar(txtMensagem.Text, usuarioAtual, "teste");
                 ExibirMens(DateTime.Now, usuarioAtual.Apelido, txtMensagem.Text);
                 txtMensagem.Clear();
             }

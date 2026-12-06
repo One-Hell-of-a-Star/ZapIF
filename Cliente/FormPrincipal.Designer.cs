@@ -32,6 +32,7 @@
             pHistorico = new FlowLayoutPanel();
             txtMensagem = new TextBox();
             btnEnviar = new Button();
+            lstMemoria = new ListBox();
             SuspendLayout();
             // 
             // lstContatos
@@ -40,11 +41,12 @@
             lstContatos.ItemHeight = 15;
             lstContatos.Location = new Point(12, 12);
             lstContatos.Name = "lstContatos";
-            lstContatos.Size = new Size(163, 424);
+            lstContatos.Size = new Size(163, 199);
             lstContatos.TabIndex = 0;
             // 
             // pHistorico
             // 
+            pHistorico.AutoScroll = true;
             pHistorico.Location = new Point(181, 12);
             pHistorico.Name = "pHistorico";
             pHistorico.Size = new Size(607, 394);
@@ -67,11 +69,21 @@
             btnEnviar.UseVisualStyleBackColor = true;
             btnEnviar.Click += btnEnviar_Click;
             // 
+            // lstMemoria
+            // 
+            lstMemoria.FormattingEnabled = true;
+            lstMemoria.ItemHeight = 15;
+            lstMemoria.Location = new Point(12, 236);
+            lstMemoria.Name = "lstMemoria";
+            lstMemoria.Size = new Size(163, 199);
+            lstMemoria.TabIndex = 4;
+            // 
             // FormPrincipal
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(800, 450);
+            Controls.Add(lstMemoria);
             Controls.Add(btnEnviar);
             Controls.Add(txtMensagem);
             Controls.Add(pHistorico);
@@ -88,5 +100,6 @@
         private FlowLayoutPanel pHistorico;
         private TextBox txtMensagem;
         private Button btnEnviar;
+        private ListBox lstMemoria;
     }
 }
