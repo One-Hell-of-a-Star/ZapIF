@@ -10,6 +10,11 @@ namespace ZapEssencial.Protocolo
     {
         public string Apelido { get; private set; }
         private string raiz;
+        private Task timerLerCliente = Task.Delay(0),
+            timerEscreverCliente = Task.Delay(0),
+            timerLerServidor = Task.Delay(0),
+            timerEscreverServidor = Task.Delay(0);
+        private bool clienteOcupado = false, servidorOcupado = false;
 
         public CanalArquivo(string raiz, string arq)
         {
@@ -27,7 +32,19 @@ namespace ZapEssencial.Protocolo
         }
         public string LerCanalCliente()
         {
-            string a = "";
+            if (clienteOcupado)
+            {
+                throw new CanalOcupadoException(".");
+            }
+            if(!timerLerCliente.IsCompleted)
+            {
+                throw new CanalOcupadoException("");
+            }
+
+            timerLerCliente = Task.Delay(300);
+            clienteOcupado = true;
+
+            string? a = null;
             Stream arquivo = null;
             StreamReader leitor = null;
             try
@@ -58,13 +75,26 @@ namespace ZapEssencial.Protocolo
                 {
                     arquivo.Close();
                 }
-                File.WriteAllText(Path.Combine(raiz, Apelido + ".serv"), string.Empty);
+                File.WriteAllText(Path.Combine(raiz, Apelido + ".cli"), string.Empty);
+                clienteOcupado = false;
             }
             return a;
         }
 
         public void EscreverCanalCliente(string text)
         {
+            if (clienteOcupado)
+            {
+                throw new CanalOcupadoException(".");
+            }
+            if (!timerEscreverCliente.IsCompleted)
+            {
+                throw new CanalOcupadoException("");
+            }
+
+            timerEscreverCliente = Task.Delay(300);
+            clienteOcupado = true;
+
             Stream arquivo = null;
             StreamWriter escriba = null;
             try
@@ -88,11 +118,24 @@ namespace ZapEssencial.Protocolo
                 {
                     arquivo.Close();
                 }
+                clienteOcupado = false;
             }
         }
 
         public string LerCanalServidor()
         {
+            if (servidorOcupado)
+            {
+                throw new CanalOcupadoException(".");
+            }
+            if (!timerLerServidor.IsCompleted)
+            {
+                throw new CanalOcupadoException("");
+            }
+
+            timerLerServidor = Task.Delay(300);
+            servidorOcupado = true;
+
             string a = "";
             Stream arquivo = null;
             StreamReader leitor = null;
@@ -125,12 +168,24 @@ namespace ZapEssencial.Protocolo
                     arquivo.Close();
                 }
                 File.WriteAllText(Path.Combine(raiz, Apelido + ".serv"), string.Empty);
+                servidorOcupado = false;
             }
             return a;
         }
 
         public void EscreverCanalServidor(string text)
         {
+            if (clienteOcupado)
+            {
+                throw new CanalOcupadoException(".");
+            }
+            if (!timerEscreverServidor.IsCompleted)
+            {
+                throw new CanalOcupadoException("");
+            }
+
+            timerEscreverServidor = Task.Delay(300);
+            clienteOcupado = true;
             Stream arquivo = null;
             StreamWriter escriba = null;
             try
@@ -154,6 +209,7 @@ namespace ZapEssencial.Protocolo
                 {
                     arquivo.Close();
                 }
+                servidorOcupado = false;
             }
         }
     }

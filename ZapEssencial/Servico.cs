@@ -35,13 +35,24 @@ namespace ZapEssencial
 
             canal = new CanalArquivo(raizCanal, apelido);
             canal.EscreverCanalServidor("LOGIN§" + apelido + "§");
-            Thread.Sleep(1000);
-            if (canal.LerCanalCliente() == "SUCESSO§")
+
+            Task d = Task.Delay(1000);
+            string linha = "";
+            while (!d.IsCompleted)
             {
-                return;
+                try
+                {
+                    linha = canal.LerCanalCliente();
+                    if (linha == "SUCESSO§")
+                        return;
+
+                }
+                catch (CanalOcupadoException) { Console.WriteLine("Esperando canal liberar..."); }
             }
-            else
-                throw new ServidorOfflineException("Servidor não respondeu");
+            if (linha == "ERRO§JAEXISTE§")
+                throw new UsuarioEmUsoException();
+
+            throw new ServidorOfflineException("Servidor não respondeu");
         }
 
         public void Enviar(string texto, Usuario autor, string destino)

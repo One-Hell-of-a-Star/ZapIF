@@ -57,7 +57,7 @@
             btnLogar.TabIndex = 2;
             btnLogar.Text = "Logar";
             btnLogar.UseVisualStyleBackColor = true;
-            btnLogar.Click += btnLogar_Click;
+            btnLogar.Click += btnLogar_ClickAsync;
             // 
             // FormLogin
             // 

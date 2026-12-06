@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Transactions;
 
 namespace ZapEssencial.Protocolo
 {
@@ -21,4 +22,10 @@ namespace ZapEssencial.Protocolo
         {
         }
     }
+
+    public class CanalOcupadoException : Exception {
+        public CanalOcupadoException(string mensagem) : base(mensagem)
+        { }
+    }
+    public class UsuarioEmUsoException : Exception { }
 }

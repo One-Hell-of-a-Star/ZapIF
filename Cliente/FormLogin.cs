@@ -20,7 +20,7 @@ namespace Cliente
             InitializeComponent();
         }
 
-        private void btnLogar_Click(object sender, EventArgs e)
+        private async void btnLogar_ClickAsync(object sender, EventArgs e)
         {
             if (string.IsNullOrEmpty(txtApelido.Text))
             {
@@ -34,9 +34,9 @@ namespace Cliente
             {
                 servico.Logar(txtApelido.Text);
             }
-            catch (ServidorOfflineException)
+            catch (ServidorOfflineException ex)
             {
-                MessageBox.Show("Servidor está offline...");
+                MessageBox.Show("Servidor está offline...\n\n" + ex.Message);
                 return;
             }
 

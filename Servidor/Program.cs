@@ -6,14 +6,16 @@ namespace Servidor
 {
     internal class Program
     {
-        static void Main(string[] args)
+        static async Task Main(string[] args)
         {
+            string ocorridos = "";
+            List<Task> tasks = new List<Task>();
             List<string> usuariosOnline = new List<string>();
             AnalistaProtocolo analista = new AnalistaProtocolo();
             // Sobe a árvore de pastas até achar a pasta raiz do projeto
 
-            string raizCanal = Path.Combine("C:\\Users\\", Environment.UserName, "\\.ZapIF\\Servidor\\mensageiro\\canal");
-            string pastaDados = Path.Combine("C:\\Users\\", Environment.UserName, "\\.ZapIF\\Servidor\\"); ;
+            string raizCanal = "\\.ZapIF\\Servidor\\mensageiro\\canal";
+            string pastaDados = "\\.ZapIF\\Servidor\\";
 
             RepositorioEmArquivo repositorio = new RepositorioEmArquivo("SISTEMA", pastaDados);
 
@@ -27,6 +29,7 @@ namespace Servidor
 
             while (!a.IsCompleted)
             {
+                CanalArquivo? removido = null;
                 string[] preCanal = Directory.GetFiles(raizCanal);
                 foreach (string file in preCanal)
                 {
@@ -35,6 +38,7 @@ namespace Servidor
                         canais.Add(new CanalArquivo(raizCanal, file.Substring(raizCanal.Length + 1).Split(".")[0]));
                     }
                 }
+                
 
                 foreach (CanalArquivo c in canais)
                 {
@@ -43,66 +47,102 @@ namespace Servidor
                     {
                         coisos = analista.AnalisarLinha(c.LerCanalServidor());
                     }
+                    catch (CanalOcupadoException) { continue; }
                     catch (IOException ex)
                     {
-                        Console.WriteLine(ex.Message);
+                        Console.WriteLine(ex.Message); continue;
                     }
                     catch (ProtocoloInvalidoException ex)
                     {
                         if (!ex.vazio)
                             Console.WriteLine(ex);
+                        continue;
                     }
 
+                    
                     switch (coisos[0])
                     {
                         case "LOGIN":
                             if (!usuariosOnline.Contains(coisos[1]))
                             {
                                 usuariosOnline.Add(coisos[1]);
-                                c.EscreverCanalCliente("SUCESSO§");
-                                repositorio.Guardar("Usuario " + coisos[1] + "logou.");
+                                tasks.Add(EscreverComTimeout(c, "SUCESSO§"));
+                                ocorridos += "\n" + DateTime.Now + ": Usuário " + coisos[1] + " logou.";
                             }
                             else
                             {
-                                c.EscreverCanalCliente("ERRO§JAEXISTE");
-                                repositorio.Guardar("Erro ao logar " + coisos[1] + ". Existe um com mesmo nome.");
+                                tasks.Add(EscreverComTimeout(c, "ERRO§JAEXISTE§"));
+                                ocorridos += "\n" + DateTime.Now + ": Falha ao logar: Usuário " + coisos[1] + " já existe";
                             }
-
                             break;
+
                         case "ENVIAR":
                             Console.WriteLine("Mensagem recebida com sucesso!");
                             break;
                         case "LISTAR":
                             if (usuariosOnline.Count == 0)
                             {
-                                c.EscreverCanalCliente("NENHUM§");
-                                repositorio.Guardar("Usuario " + c.Apelido + "pediu lista de logados. Ninguém estava logado");
+                                tasks.Add(EscreverComTimeout(c, "NENHUM§"));
+                                ocorridos += "\n"+("Usuario " + c.Apelido + " pediu lista de logados. Ninguém estava logado");
                             }
                             else
                             {
                                 string lista = "";
+
                                 foreach (string s in usuariosOnline)
                                 {
                                     lista += s + "§";
                                 }
-                                c.EscreverCanalCliente(lista);
-                                repositorio.Guardar("Usuario " + c.Apelido + "pediu lista de logados.");
+                                tasks.Add(EscreverComTimeout(c, lista));
+                                ocorridos += "\n" + ("Usuario " + c.Apelido + " pediu lista de logados.");
                             }
                             break;
                         case "FIGU":
                             break;
                         case "SAIR":
                             usuariosOnline.Remove(c.Apelido);
-                            c.EscreverCanalCliente("SUCESSO§");
-                            canais.Remove(c);
+                            tasks.Add(EscreverComTimeout(c, "SUCESSO§"));
+                            removido = c;
+                            ocorridos += "\n" + "Usuario " + c.Apelido + " saiu.";
                             break;
                     }
                 }
+                if (removido != null)
+                {
+                    canais.Remove(removido);
+                }
+                await Task.Delay(100);
             }
+            try
+            {
+                await Task.WhenAll(tasks);
+            }
+            catch (Exception ex) {
+                Console.WriteLine("\n" + ex + "\n");
+            }
+            repositorio.Guardar(ocorridos);
             foreach (string p in Directory.GetFiles(raizCanal))
                 File.Delete(p);
             Directory.Delete(raizCanal);
-            Console.WriteLine("Feito com sucesso!");
+            Console.WriteLine("\n\nFeito com sucesso!\n\n"+ ocorridos);
+        }
+
+        static async Task EscreverComTimeout(CanalArquivo canal, string mensagem)
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (true)
+            {
+                cts.Token.ThrowIfCancellationRequested();
+                try
+                {
+                    canal.EscreverCanalCliente(mensagem);
+                    return;
+                }
+                catch (CanalOcupadoException)
+                {
+                    await Task.Delay(10, cts.Token);
+                }
+            }
         }
     }
 }
