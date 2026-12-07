@@ -23,8 +23,8 @@ namespace ZapEssencial
         public Servico(string servidor, string historico)
         {
             raizCanal = servidor;
-
             raizHistorico = historico;
+            Directory.CreateDirectory(historico);
             guardador = new RepositorioEmArquivo(historico);
         }
 
@@ -215,7 +215,7 @@ namespace ZapEssencial
                 throw new Exception("Figurinha inexistente");
             if (string.IsNullOrWhiteSpace(destino))
                 throw new Exception("Contato não selecionado");
-            if (figu.Dados.Length > 1024 * 500)
+            if (figu.Dados.Length > 1024 * 1000)
                 throw new Exception("Isso não é uma figurinha");
 
             if (!Directory.Exists(raizCanal))
@@ -225,7 +225,7 @@ namespace ZapEssencial
             string linha = "FIGU§" + msg.Protocolar(destino);
 
             bool enviado = false;
-            Task limite = Task.Delay(3000); // arquivo maior, damos mais tempo
+            Task limite = Task.Delay(4000);
             while (!limite.IsCompleted)
             {
                 try
@@ -313,6 +313,17 @@ namespace ZapEssencial
                     guardador.Guardar(new MensagemFigurinha(new Usuario(tokens[1]), DateTime.Parse(tokens[3]), fig), tokens[1]);
                     return new MensagemFigurinha(new Usuario(tokens[1]), DateTime.Now, fig) { Destino = tokens[2] };
                 }
+
+                if (tokens[0] == "SISTEMA" && tokens.Length >= 2)
+                {
+                    return new MensagemSistema
+                    {
+                        Remetente = "SISTEMA",
+                        Corpo = tokens[1] + " saiu.",
+                        Data = DateTime.Now,
+                        Destino = tokens[1]   // amarra o aviso à conversa de quem saiu
+                    };
+                }
             }
             catch (Exception ex) when (ex is FormatException || ex is ArgumentException)
             {
@@ -320,6 +331,15 @@ namespace ZapEssencial
             }
 
             return null; // ERRO§..., SUCESSO§ etc. são ignorados aqui
+        }
+
+        public string[] ListarContatosComHistorico()
+        {
+            const string sufixo = "_hist.msgs";
+            return Directory.GetFiles(raizHistorico, "*" + sufixo)
+                            .Select(f => Path.GetFileName(f))
+                            .Select(n => n.Substring(0, n.Length - sufixo.Length))
+                            .ToArray();
         }
 
         public List<Mensagem> ObterHistorico(string conversa)

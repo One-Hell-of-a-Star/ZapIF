@@ -33,7 +33,7 @@ namespace ZapEssencial.Mensagens
 
     public class Figurinha 
     {
-        private const long TamanhoMaximoBytes = 500 * 1024; // 500 KB (512.000 bytes)
+        private const long TamanhoMaximoBytes = 1000 * 1024; // 500 KB (512.000 bytes)
         public static readonly HashSet<string> ExtensoesPermitidas = new(StringComparer.OrdinalIgnoreCase)
     {
         ".gif",
@@ -72,7 +72,7 @@ namespace ZapEssencial.Mensagens
                     throw new ArgumentException("Os dados da figurinha não podem estar vazios.", nameof(Dados));
 
                 if (value.Length >= TamanhoMaximoBytes)
-                    throw new ArgumentException($"A figurinha deve ter menos de 500 KB (atual: {value.Length / 1024.0:F2} KB).", nameof(Dados));
+                    throw new ArgumentException($"A figurinha deve ter menos de 1MB (atual: {value.Length / 1024.0:F2} KB).", nameof(Dados));
 
                 _dados = value;
             }

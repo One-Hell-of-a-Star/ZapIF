@@ -29,7 +29,7 @@ namespace Cliente
                 return;
             }
            
-            servico = new Servico("\\.ZapIF\\Servidor\\mensageiro\\canal", Path.Combine(AppContext.BaseDirectory, "Contatos"));
+            servico = new Servico("\\.ZapIF\\Servidor\\mensageiro\\canal", Path.Combine(AppContext.BaseDirectory, "Contatos", txtApelido.Text));
 
             try
             {

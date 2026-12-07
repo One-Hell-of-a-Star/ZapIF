@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Use o mesmo TargetFramework da biblioteca ZapEssencial -->
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" Version="3.8.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Ajuste o caminho para o .csproj que contém Servico.cs -->
+    <ProjectReference Include="..\ZapEssencial\ZapEssencial.csproj" />
+  </ItemGroup>
+
+</Project>

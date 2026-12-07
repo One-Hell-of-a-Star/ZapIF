@@ -124,7 +124,19 @@ namespace Servidor
                             break;
                         case "SAIR":
                             if(usuariosOnline.Remove(c.Apelido))
+                            {
                                 removido = c;
+
+                                // o \n separa essa linha de outras que ainda não foram lidas pelo cliente
+                                string aviso = "SISTEMA§" + c.Apelido + "§\n";
+
+                                foreach (string online in usuariosOnline)
+                                {
+                                    CanalArquivo? canalOnline = canais.FirstOrDefault(x => x.Apelido == online);
+                                    if (canalOnline != null)
+                                        tasks.Add(EscreverComTimeout(canalOnline, aviso));
+                                }
+                            }
                             ocorridos += "\n" + "Usuario " + c.Apelido + " saiu.";
                             break;
                     }

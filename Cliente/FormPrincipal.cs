@@ -23,6 +23,7 @@ namespace Cliente
         private readonly Servico servico;
         private readonly Usuario usuarioAtual;
         private readonly List<Mensagem> historicoMensagens = new();
+        private readonly Dictionary<string, bool> historicoAntigo = new();
 
         public FormPrincipal(Servico servico, Usuario usuarioAtual)
         {
@@ -43,6 +44,8 @@ namespace Cliente
             _ = AtualizarMensagensAsync(); // primeira carga imediata
 
             this.FormClosing += (s, ev) => timerMensagens.Stop();
+
+            this.Text = usuarioAtual.Apelido;
         }
 
 
@@ -50,8 +53,6 @@ namespace Cliente
         private void FormPrincipal_Load(object sender, EventArgs e)
         {
             this.AcceptButton = btnEnviar;
-            //foreach (Mensagem m in servico.ObterHistorico())
-            //  ExibirMens(m.Data, m.Remetente, m.Corpo);
         }
 
         private void btnEnviar_Click(object sender, EventArgs e)
@@ -84,8 +85,8 @@ namespace Cliente
             Panel linhaContainer = new Panel
             {
                 Width = pHistorico.Size.Width - 20,
-                Height = 80,
-                //AutoSize = true,
+                //Height = 80,
+                AutoSize = true,
                 Padding = new Padding(5)
             };
 
@@ -110,7 +111,7 @@ namespace Cliente
 
             Label flpHora = new Label
             {
-                Text = $"{remetente} || {dataHora:HH:mm}",
+                Text = $"{remetente} || {(dataHora.Date == DateTime.Today ? dataHora.ToString("HH:mm") : dataHora.ToString("dd/MM HH:mm"))}",
                 ForeColor = Color.BlueViolet,
                 Font = new Font("Tahoma", 7.5f),
                 AutoSize = true
@@ -123,8 +124,8 @@ namespace Cliente
             pHistorico.Controls.Add(linhaContainer);
             linhaContainer.PerformLayout();
 
-            balao.Left = remetente == usuarioAtual.Apelido ? 270 : 30;
-            flpHora.Left = remetente == usuarioAtual.Apelido ? 270 : 30;
+            balao.Left = remetente == usuarioAtual.Apelido ? linhaContainer.Width - (30 + balao.Width) : 30;
+            flpHora.Left = remetente == usuarioAtual.Apelido ? linhaContainer.Width - (30 + balao.Width) : 30;
             flpHora.Top = balao.Bottom + 5;
 
             pHistorico.ScrollControlIntoView(linhaContainer);
@@ -175,7 +176,7 @@ namespace Cliente
 
             Label flpHora = new Label
             {
-                Text = $"{remetente} || {dataHora:HH:mm}",
+                Text = $"{remetente} || {(dataHora.Date == DateTime.Today ? dataHora.ToString("HH:mm") : dataHora.ToString("dd/MM HH:mm"))}",
                 ForeColor = Color.BlueViolet,
                 Font = new Font("Tahoma", 7.5f),
                 AutoSize = true
@@ -186,33 +187,80 @@ namespace Cliente
             linhaContainer.Controls.Add(flpHora);
             pHistorico.Controls.Add(linhaContainer);
 
-            balao.Left = remetente == usuarioAtual.Apelido ? 270 : 30;
-            flpHora.Left = remetente == usuarioAtual.Apelido ? 270 : 30;
+            balao.Left = remetente == usuarioAtual.Apelido ? linhaContainer.Width - (30 + balao.Width) : 30;
+            flpHora.Left = remetente == usuarioAtual.Apelido ? linhaContainer.Width - (30 + balao.Width) : 30;
             flpHora.Top = balao.Bottom + 5;
 
             pHistorico.ScrollControlIntoView(linhaContainer);
         }
 
+        private void ExibirSistema(DateTime dataHora, string texto)
+        {
+            Label aviso = new Label
+            {
+                Text = $"{texto} ({dataHora:HH:mm})",
+                ForeColor = Color.Gray,
+                Font = new Font("Tahoma", 8f, FontStyle.Italic),
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Width = pHistorico.Size.Width - 20,
+                Height = 30
+            };
+
+            pHistorico.Controls.Add(aviso);
+            pHistorico.ScrollControlIntoView(aviso);
+        }
+
+        private void CarregarMemoria()
+        {
+            string[] salvos = servico.ListarContatosComHistorico()
+                .Where(n => n != usuarioAtual.Apelido)
+                .OrderBy(n => n)
+                .ToArray();
+
+            // só refaz a lstMemorias se mudou, para não perder a seleção
+            if (lstMemoria.Items.Cast<string>().SequenceEqual(salvos)) return;
+
+            lstMemoria.BeginUpdate();
+            lstMemoria.Items.Clear();
+            lstMemoria.Items.AddRange(salvos);
+            lstMemoria.EndUpdate();
+        }
         private async Task AtualizarUsuariosAsync()
         {
-            if (atualizandoU) return;   // evita chamadas sobrepostas
+            if (atualizandoU) return;
             atualizandoU = true;
             try
             {
-                // roda fora da thread da UI, porque Listar() bloqueia
+                // roda fora da thread da UI, porque Listar() demora
                 string[] ativos = await Task.Run(() => servico.Listar());
+
+                foreach(string ativo in ativos)
+                {
+                    historicoAntigo.TryAdd(ativo, false);
+                }
+
+                string[] novos = ativos
+                .Where(n => n != usuarioAtual.Apelido)
+                .ToArray();
+
+                if (lstContatos.Items.Cast<string>().SequenceEqual(novos))
+                    return;
+
+                string? selecionado = lstContatos.SelectedItem?.ToString();
 
                 lstContatos.BeginUpdate();
                 lstContatos.Items.Clear();
-                lstContatos.Items.AddRange(ativos);
-                lstContatos.Items.Remove(usuarioAtual.Apelido);
+                lstContatos.Items.AddRange(novos);
+
+                if (selecionado != null)
+                {
+                    int indice = lstContatos.Items.IndexOf(selecionado);
+                    if (indice >= 0)
+                        lstContatos.SelectedIndex = indice;
+                }
                 lstContatos.EndUpdate();
 
-                lstMemoria.BeginUpdate();
-                lstMemoria.Items.Clear();
-                lstMemoria.Items.AddRange(ativos);
-                lstMemoria.Items.Remove(usuarioAtual.Apelido);
-                lstMemoria.EndUpdate();
             }
             catch (ServidorOfflineException)
             {
@@ -226,11 +274,11 @@ namespace Cliente
 
         private async Task AtualizarMensagensAsync()
         {
-            if (atualizandoM) return;   // evita chamadas sobrepostas
+            if (atualizandoM) return;
             atualizandoM = true;
             try
             {
-                // roda fora da thread da UI, porque Listar() bloqueia
+                // roda fora da thread da UI, porque Receber também demora
                 List<Mensagem> mensagens = await Task<Mensagem>.Run(() => servico.Receber());
 
                 foreach (var mensagem in mensagens)
@@ -246,11 +294,15 @@ namespace Cliente
                         ExibirMens(txt.Data, txt.Remetente, txt.Corpo);
                     else if (mensagem is MensagemFigurinha fig)
                         ExibirFigu(fig.Data, fig.Remetente, fig.Fig);
+                    else if (mensagem is MensagemSistema sis)
+                        ExibirSistema(sis.Data, sis.Corpo);
                 }
+
+                CarregarMemoria();
             }
             catch (ServidorOfflineException)
             {
-                lstContatos.Items.Clear(); // servidor caiu
+                lstContatos.Items.Clear();
             }
             finally
             {
@@ -258,10 +310,37 @@ namespace Cliente
             }
         }
 
+        private void AbrirConversa(string nome)
+        {
+            if (nome == contato && historicoAntigo.TryGetValue(nome, out bool jaCarregado) && jaCarregado)
+                return;
+
+            contato = nome;
+
+            if (!historicoAntigo.TryGetValue(nome, out bool carregado) || !carregado)
+            {
+                // o arquivo é a fonte definitiva: descarta o que já estava em memória
+                // dessa conversa para não duplicar
+                historicoMensagens.RemoveAll(m => m is not MensagemSistema && PertenceAConversaAtual(m));
+
+                foreach (var m in servico.ObterHistorico(nome))
+                {
+                    m.Destino = m.Remetente == nome ? usuarioAtual.Apelido : nome;
+                    historicoMensagens.Add(m);
+                }
+                historicoAntigo[nome] = true;
+            }
+
+            RenderizarConversaAtual();
+        }
+
         private bool PertenceAConversaAtual(Mensagem m)
         {
             if (m == null || string.IsNullOrEmpty(contato))
                 return false;
+
+            if (m is MensagemSistema)
+                return m.Destino == contato;
 
             bool enviadaPorMimParaContato =
                 m.Remetente == usuarioAtual.Apelido && m.Destino == contato;
@@ -286,6 +365,8 @@ namespace Cliente
                     ExibirMens(txt.Data, txt.Remetente, txt.Corpo);
                 else if (mensagem is MensagemFigurinha fig)
                     ExibirFigu(fig.Data, fig.Remetente, fig.Fig);
+                else if (mensagem is MensagemSistema sis)
+                    ExibirSistema(sis.Data, sis.Corpo);
             }
 
             pHistorico.ResumeLayout();
@@ -301,19 +382,15 @@ namespace Cliente
         private void lstContatos_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (lstContatos.SelectedItem == null) return;
-
-            contato = lstContatos.SelectedItem.ToString();
             lstMemoria.ClearSelected();
-            RenderizarConversaAtual();
+            AbrirConversa(lstContatos.SelectedItem.ToString());
         }
 
         private void lstMemoria_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (lstMemoria.SelectedItem == null) return;
-
-            contato = lstMemoria.SelectedItem.ToString();
             lstContatos.ClearSelected();
-            RenderizarConversaAtual();
+            AbrirConversa(lstMemoria.SelectedItem.ToString());
         }
 
         private void btnFigurinha_Click(object sender, EventArgs e)
