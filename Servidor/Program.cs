@@ -68,6 +68,7 @@ namespace Servidor
                             {
                                 usuariosOnline.Add(coisos[1]);
                                 tasks.Add(EscreverComTimeout(c, "SUCESSO§"));
+                                tasks.Add(EntregarPendencias(c, repositorio));
                                 ocorridos += "\n" + DateTime.Now + ": Usuário " + coisos[1] + " logou.";
                             }
                             else
@@ -78,28 +79,48 @@ namespace Servidor
                             break;
 
                         case "ENVIAR":
-                            Console.WriteLine($"{coisos[0]}  {coisos[1]}  {coisos[2]}  {coisos[3]} {coisos[4]}");
-                            break;
-                        case "LISTAR":
-                            if (usuariosOnline.Count == 0)
+                        case "FIGU":
+                            // ENVIAR§rem§dest§data§texto   |   FIGU§rem§dest§data§.ext§base64
+                            if (coisos.Length < 5 || (coisos[0] == "FIGU" && !coisos[4].Contains('§')))
                             {
-                                tasks.Add(EscreverComTimeout(c, "NENHUM§"));
-                                ocorridos += "\n"+("Usuario " + c.Apelido + " pediu lista de logados. Ninguém estava logado");
+                                tasks.Add(EscreverComTimeout(c, "ERRO§PROTOCOLO§"));
+                                break;
+                            }
+
+                            string tipo = coisos[0] == "FIGU" ? "Figurinha" : "Mensagem";
+                            string destino = coisos[2];
+
+                            // Destino vira nome de arquivo, então não pode ter caracteres de caminho
+                            if (destino.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                            {
+                                tasks.Add(EscreverComTimeout(c, "ERRO§DESTINOINVALIDO§"));
+                                break;
+                            }
+
+                            coisos[1] = c.Apelido; // o autor é sempre o dono do canal
+                            string linhaEncaminhada = string.Join("§", coisos).TrimEnd('§') + "§";
+
+                            CanalArquivo? canalDestino = canais.FirstOrDefault(x => x.Apelido == destino);
+
+                            if (usuariosOnline.Contains(destino) && canalDestino != null)
+                            {
+                                tasks.Add(EscreverComTimeout(canalDestino, linhaEncaminhada));
+                                ocorridos += "\n" + DateTime.Now + ": " + tipo + " de " + c.Apelido + " para " + destino;
                             }
                             else
                             {
-                                string lista = "";
-
-                                foreach (string s in usuariosOnline)
-                                {
-                                    lista += s + "§";
-                                }
-                                tasks.Add(EscreverComTimeout(c, lista));
-                                ocorridos += "\n" + ("Usuario " + c.Apelido + " pediu lista de logados.");
+                                repositorio.GuardarPendencia(destino, linhaEncaminhada);
+                                ocorridos += "\n" + DateTime.Now + ": Destino " + destino + " offline, " + tipo.ToLower() + " de " + c.Apelido + " guardada como pendência";
                             }
                             break;
-                        case "FIGU":
-                            Console.WriteLine(coisos[0], coisos[1], coisos[2], coisos[3], coisos[4].Substring(0, 10));
+                        case "LISTAR":
+                            string lista = "LISTA§";
+                            foreach (string s in usuariosOnline)
+                            {
+                                lista += s + "§";
+                            }
+                            tasks.Add(EscreverComTimeout(c, lista));
+                            ocorridos += "\n" + DateTime.Now + ": Usuario " + c.Apelido + " pediu lista de logados.";
                             break;
                         case "SAIR":
                             if(usuariosOnline.Remove(c.Apelido))
@@ -148,6 +169,25 @@ namespace Servidor
                     await Task.Delay(10, cts.Token);
                 }
             }
+        }
+
+        static async Task EntregarPendencias(CanalArquivo canal, RepositorioEmArquivo repo)
+        {
+            List<string> pendentes = repo.ObterPendencias(canal.Apelido);
+            if (pendentes.Count == 0)
+                return;
+
+            // Dá tempo para o cliente ler o "SUCESSO§" antes da primeira entrega
+            await Task.Delay(500);
+
+            foreach (string linha in pendentes)
+            {
+                await EscreverComTimeout(canal, linha);
+                await Task.Delay(300); // espaço para o cliente ler antes de sobrescrever
+            }
+
+            // Só apaga depois de entregar tudo, para não perder nada se o servidor cair no meio
+            repo.LimparPendencias(canal.Apelido);
         }
     }
 }

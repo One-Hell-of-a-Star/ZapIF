@@ -61,7 +61,7 @@ namespace ZapEssencial.Protocolo
             }
             catch (IOException)
             {
-                throw new Exception("Não foi possivel guardar no historico");
+                throw new CanalOcupadoException("Arquivo em uso");
             }
             finally
             {
@@ -102,10 +102,14 @@ namespace ZapEssencial.Protocolo
             StreamWriter escriba = null;
             try
             {
-                arquivo = File.Open(Path.Combine(raiz, Apelido + ".cli"), FileMode.Create);
+                arquivo = File.Open(Path.Combine(raiz, Apelido + ".cli"), FileMode.Append);
                 escriba = new StreamWriter(arquivo);
 
                 escriba.Write(text);
+            }
+            catch (IOException)
+            {
+                throw new CanalOcupadoException("Arquivo em uso");
             }
             catch (Exception ex)
             {
@@ -155,7 +159,7 @@ namespace ZapEssencial.Protocolo
             }
             catch (IOException)
             {
-                throw new Exception("Não foi possivel guardar no historico  ");
+                throw new CanalOcupadoException("Arquivo em uso");
             }
             finally
             {
@@ -179,7 +183,7 @@ namespace ZapEssencial.Protocolo
 
         public void EscreverCanalServidor(string text)
         {
-            if (clienteOcupado)
+            if (servidorOcupado)
             {
                 throw new CanalOcupadoException(".");
             }
@@ -198,6 +202,10 @@ namespace ZapEssencial.Protocolo
                 escriba = new StreamWriter(arquivo);
 
                 escriba.Write(text);
+            }
+            catch (IOException)
+            {
+                throw new CanalOcupadoException("Arquivo em uso");
             }
             catch (Exception ex)
             {

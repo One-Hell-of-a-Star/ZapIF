@@ -23,12 +23,14 @@ namespace ZapEssencial
         {
             Stream arquivo = null;
             StreamWriter escriba = null;
+            
             try
             {
                 arquivo = File.Open(Path.Combine(CAMINHO, destino + "_hist.msgs"), FileMode.Append);
                 escriba = new StreamWriter(arquivo);
 
-                escriba.WriteLine("ENVIAR§" + m.Protocolar(destino));
+                string prefixo = m is MensagemFigurinha ? "FIGU§" : "ENVIAR§";
+                escriba.WriteLine(prefixo + m.Protocolar(destino));
             }
             catch (Exception ex)
             {
@@ -93,13 +95,17 @@ namespace ZapEssencial
 
                 while (!leitor.EndOfStream)
                 {
+                    string linha = leitor.ReadLine();
                     try
                     {
-                        a.Add(Analista.Analisar(leitor.ReadLine()));
+                        if (linha.StartsWith("FIGU§"))
+                            a.Add(Analista.AnalisarFigurinha(linha));
+                        else
+                            a.Add(Analista.Analisar(linha));
                     }
-                    catch (ProtocoloInvalidoException p)
+                    catch (ProtocoloInvalidoException)
                     {
-                        arquivo.Seek(1, SeekOrigin.Current);
+                        // linha inválida: ignora e segue para a próxima
                     }
                 }
             }
@@ -126,6 +132,30 @@ namespace ZapEssencial
                 }
             }
             return a;
+        }
+
+        public void GuardarPendencia(string destino, string linha)
+        {
+            File.AppendAllText(Path.Combine(CAMINHO, destino + "_pend.msgs"),
+                               linha + Environment.NewLine);
+        }
+
+        public List<string> ObterPendencias(string destino)
+        {
+            string caminho = Path.Combine(CAMINHO, destino + "_pend.msgs");
+            if (!File.Exists(caminho))
+                return new List<string>();
+
+            return File.ReadAllLines(caminho)
+                       .Where(l => !string.IsNullOrWhiteSpace(l))
+                       .ToList();
+        }
+
+        public void LimparPendencias(string destino)
+        {
+            string caminho = Path.Combine(CAMINHO, destino + "_pend.msgs");
+            if (File.Exists(caminho))
+                File.Delete(caminho);
         }
     }
 }

@@ -35,6 +35,7 @@
             lstMemoria = new ListBox();
             lblAtivos = new Label();
             lblSalvos = new Label();
+            btnFigurinha = new Button();
             SuspendLayout();
             // 
             // lstContatos
@@ -57,9 +58,9 @@
             // 
             // txtMensagem
             // 
-            txtMensagem.Location = new Point(181, 413);
+            txtMensagem.Location = new Point(299, 413);
             txtMensagem.Name = "txtMensagem";
-            txtMensagem.Size = new Size(526, 23);
+            txtMensagem.Size = new Size(408, 23);
             txtMensagem.TabIndex = 2;
             // 
             // btnEnviar
@@ -102,11 +103,22 @@
             lblSalvos.TabIndex = 6;
             lblSalvos.Text = "Seres Salvos";
             // 
+            // btnFigurinha
+            // 
+            btnFigurinha.Location = new Point(181, 413);
+            btnFigurinha.Name = "btnFigurinha";
+            btnFigurinha.Size = new Size(112, 23);
+            btnFigurinha.TabIndex = 7;
+            btnFigurinha.Text = "Figurinha";
+            btnFigurinha.UseVisualStyleBackColor = true;
+            btnFigurinha.Click += btnFigurinha_Click;
+            // 
             // FormPrincipal
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(800, 450);
+            Controls.Add(btnFigurinha);
             Controls.Add(lblSalvos);
             Controls.Add(lblAtivos);
             Controls.Add(lstMemoria);
@@ -130,5 +142,6 @@
         private ListBox lstMemoria;
         private Label lblAtivos;
         private Label lblSalvos;
+        private Button btnFigurinha;
     }
 }

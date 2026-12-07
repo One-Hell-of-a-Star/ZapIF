@@ -18,10 +18,11 @@ namespace Cliente
     {
         private System.Windows.Forms.Timer timerUsuarios;
         private System.Windows.Forms.Timer timerMensagens;
-        private bool atualizando;
+        private bool atualizandoU,atualizandoM;
         string contato;
         private readonly Servico servico;
         private readonly Usuario usuarioAtual;
+        private readonly List<Mensagem> historicoMensagens = new();
 
         public FormPrincipal(Servico servico, Usuario usuarioAtual)
         {
@@ -50,7 +51,7 @@ namespace Cliente
         {
             this.AcceptButton = btnEnviar;
             //foreach (Mensagem m in servico.ObterHistorico())
-              //  ExibirMens(m.Data, m.Remetente, m.Corpo);
+            //  ExibirMens(m.Data, m.Remetente, m.Corpo);
         }
 
         private void btnEnviar_Click(object sender, EventArgs e)
@@ -62,8 +63,13 @@ namespace Cliente
             }
             try
             {
-                servico.Enviar(txtMensagem.Text, usuarioAtual, contato);
-                ExibirMens(DateTime.Now, usuarioAtual.Apelido, txtMensagem.Text);
+                string texto = txtMensagem.Text;
+                servico.Enviar(texto, usuarioAtual, contato);
+
+                var msg = new MensagemTexto(texto, usuarioAtual, DateTime.Now) { Destino = contato };
+                historicoMensagens.Add(msg);
+
+                ExibirMens(msg.Data, msg.Remetente, msg.Corpo);
                 txtMensagem.Clear();
             }
             catch (Exception ex)
@@ -117,8 +123,8 @@ namespace Cliente
             pHistorico.Controls.Add(linhaContainer);
             linhaContainer.PerformLayout();
 
-            balao.Left = 300;
-            flpHora.Left = 300;
+            balao.Left = remetente == usuarioAtual.Apelido ? 270 : 30;
+            flpHora.Left = remetente == usuarioAtual.Apelido ? 270 : 30;
             flpHora.Top = balao.Bottom + 5;
 
             pHistorico.ScrollControlIntoView(linhaContainer);
@@ -127,38 +133,44 @@ namespace Cliente
         private void ExibirFigu(DateTime dataHora, string remetente, Figurinha fig)
         {
             if (fig.Dados == null || fig.Dados.Length == 0)
-            {
                 return;
+
+            Image imagem;
+            try
+            {
+                // o stream precisa ficar aberto enquanto a imagem estiver em uso (GIF animado)
+                var ms = new MemoryStream(fig.Dados);
+                imagem = Image.FromStream(ms);
+            }
+            catch (ArgumentException)
+            {
+                return; // dados que não são imagem
             }
 
-            using var ms = new MemoryStream(fig.Dados);
-            using var tempImage = Image.FromStream(ms);
-
-            var novaImagem = new Bitmap(tempImage);
+            const int lado = 160;
+            double escala = Math.Min(1.0, Math.Min((double)lado / imagem.Width, (double)lado / imagem.Height));
+            Size tamanho = new Size(Math.Max(1, (int)(imagem.Width * escala)),
+                                    Math.Max(1, (int)(imagem.Height * escala)));
 
             Panel linhaContainer = new Panel
             {
                 Width = pHistorico.Size.Width - 20,
-                Height = 100,
-                //AutoSize = true,
+                Height = tamanho.Height + 60,
                 Padding = new Padding(5)
             };
 
             Panel balao = new Panel
             {
                 BackColor = Color.FromArgb(230, 235, 240),
-                AutoSize = true,
-                Padding = new Padding(10),
-                MaximumSize = new Size((int)(linhaContainer.Width * 0.7), 0),
-                MinimumSize = new Size((int)(linhaContainer.Width * 0.1f), 10),
+                Size = new Size(tamanho.Width + 20, tamanho.Height + 20)
             };
 
-            PictureBox flpTexto = new PictureBox
+            PictureBox figura = new PictureBox
             {
-                Image = novaImagem,
-                Cursor = Cursors.Default,
-                AutoSize = true,
-                MaximumSize = new Size(balao.MaximumSize.Width - 20, 0)
+                Image = imagem,
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Size = tamanho,
+                Location = new Point(10, 10)
             };
 
             Label flpHora = new Label
@@ -169,15 +181,13 @@ namespace Cliente
                 AutoSize = true
             };
 
-            balao.Controls.Add(flpTexto);
+            balao.Controls.Add(figura);
             linhaContainer.Controls.Add(balao);
             linhaContainer.Controls.Add(flpHora);
-
             pHistorico.Controls.Add(linhaContainer);
-            linhaContainer.PerformLayout();
 
-            balao.Left = 300;
-            flpHora.Left = 300;
+            balao.Left = remetente == usuarioAtual.Apelido ? 270 : 30;
+            flpHora.Left = remetente == usuarioAtual.Apelido ? 270 : 30;
             flpHora.Top = balao.Bottom + 5;
 
             pHistorico.ScrollControlIntoView(linhaContainer);
@@ -185,8 +195,8 @@ namespace Cliente
 
         private async Task AtualizarUsuariosAsync()
         {
-            if (atualizando) return;   // evita chamadas sobrepostas
-            atualizando = true;
+            if (atualizandoU) return;   // evita chamadas sobrepostas
+            atualizandoU = true;
             try
             {
                 // roda fora da thread da UI, porque Listar() bloqueia
@@ -210,23 +220,33 @@ namespace Cliente
             }
             finally
             {
-                atualizando = false;
+                atualizandoU = false;
             }
         }
 
         private async Task AtualizarMensagensAsync()
         {
-            if (atualizando) return;   // evita chamadas sobrepostas
-            atualizando = true;
+            if (atualizandoM) return;   // evita chamadas sobrepostas
+            atualizandoM = true;
             try
             {
                 // roda fora da thread da UI, porque Listar() bloqueia
-                Mensagem ?mensagem = await Task<Mensagem>.Run(() => servico.Receber());
+                List<Mensagem> mensagens = await Task<Mensagem>.Run(() => servico.Receber());
 
-                if(mensagem != null && mensagem is MensagemTexto)
-                    ExibirMens(mensagem.Data, mensagem.Remetente, mensagem.Corpo);
-                if (mensagem != null && mensagem is MensagemFigurinha)
-                    ExibirFigu(mensagem.Data, mensagem.Remetente, ((MensagemFigurinha)mensagem).Fig);
+                foreach (var mensagem in mensagens)
+                {
+                    if (mensagem == null) continue;
+
+                    historicoMensagens.Add(mensagem);
+
+                    if (!PertenceAConversaAtual(mensagem))
+                        continue;
+
+                    if (mensagem is MensagemTexto txt)
+                        ExibirMens(txt.Data, txt.Remetente, txt.Corpo);
+                    else if (mensagem is MensagemFigurinha fig)
+                        ExibirFigu(fig.Data, fig.Remetente, fig.Fig);
+                }
             }
             catch (ServidorOfflineException)
             {
@@ -234,8 +254,41 @@ namespace Cliente
             }
             finally
             {
-                atualizando = false;
+                atualizandoM = false;
             }
+        }
+
+        private bool PertenceAConversaAtual(Mensagem m)
+        {
+            if (m == null || string.IsNullOrEmpty(contato))
+                return false;
+
+            bool enviadaPorMimParaContato =
+                m.Remetente == usuarioAtual.Apelido && m.Destino == contato;
+
+            bool recebidaDoContatoParaMim =
+                m.Remetente == contato && m.Destino == usuarioAtual.Apelido;
+
+            return enviadaPorMimParaContato || recebidaDoContatoParaMim;
+        }
+
+        private void RenderizarConversaAtual()
+        {
+            pHistorico.SuspendLayout();
+            pHistorico.Controls.Clear();
+
+            foreach (var mensagem in historicoMensagens)
+            {
+                if (!PertenceAConversaAtual(mensagem))
+                    continue;
+
+                if (mensagem is MensagemTexto txt)
+                    ExibirMens(txt.Data, txt.Remetente, txt.Corpo);
+                else if (mensagem is MensagemFigurinha fig)
+                    ExibirFigu(fig.Data, fig.Remetente, fig.Fig);
+            }
+
+            pHistorico.ResumeLayout();
         }
 
         private void FormPrincipal_FormClosed(object sender, FormClosedEventArgs e)
@@ -243,16 +296,81 @@ namespace Cliente
             servico.Sair();
         }
 
+        
+
         private void lstContatos_SelectedIndexChanged(object sender, EventArgs e)
         {
-            contato = (lstContatos.SelectedItem ?? string.Empty).ToString();
+            if (lstContatos.SelectedItem == null) return;
+
+            contato = lstContatos.SelectedItem.ToString();
             lstMemoria.ClearSelected();
+            RenderizarConversaAtual();
         }
 
         private void lstMemoria_SelectedIndexChanged(object sender, EventArgs e)
         {
-            contato = (lstMemoria.SelectedItem ?? string.Empty).ToString();
+            if (lstMemoria.SelectedItem == null) return;
+
+            contato = lstMemoria.SelectedItem.ToString();
             lstContatos.ClearSelected();
+            RenderizarConversaAtual();
+        }
+
+        private void btnFigurinha_Click(object sender, EventArgs e)
+        {
+            if (string.IsNullOrEmpty(contato))
+            {
+                MessageBox.Show("Selecione um contato");
+                return;
+            }
+
+            using var dialogo = new OpenFileDialog
+            {
+                Title = "Escolha uma figurinha",
+                Filter = "Imagens (*.gif;*.jpg;*.png)|*.gif;*.jpg;*.png"
+            };
+            if (dialogo.ShowDialog() != DialogResult.OK)
+                return;
+
+            try
+            {
+                byte[] dados = File.ReadAllBytes(dialogo.FileName);
+
+                // confirma que o arquivo é mesmo uma imagem
+                try
+                {
+                    using var ms = new MemoryStream(dados);
+                    using var teste = Image.FromStream(ms);
+                }
+                catch (ArgumentException)
+                {
+                    MessageBox.Show("O arquivo selecionado não é uma imagem válida.");
+                    return;
+                }
+
+                var figu = new Figurinha
+                {
+                    Extensao = Path.GetExtension(dialogo.FileName),
+                    Dados = dados
+                };
+
+                var msgFigu = new MensagemFigurinha(usuarioAtual, DateTime.Now, figu) { Destino = contato };
+                historicoMensagens.Add(msgFigu);
+                servico.Figurinha(figu, usuarioAtual, contato);
+                ExibirFigu(DateTime.Now, usuarioAtual.Apelido, figu);
+            }
+            catch (ArgumentException ex) // extensão não permitida / 500 KB estourado
+            {
+                MessageBox.Show(ex.Message);
+            }
+            catch (ServidorOfflineException ex)
+            {
+                MessageBox.Show("Servidor está offline...\n\n" + ex.Message);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message);
+            }
         }
     }
 }
