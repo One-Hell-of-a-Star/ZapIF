@@ -8,7 +8,7 @@ namespace ZapEssencial.Mensagens
 {
     public interface IRepositorioMensagens
     {
-        void Guardar(Mensagem m);
-        List<Mensagem> Listar();
+        void Guardar(Mensagem m, string destino);
+        List<Mensagem> Listar(string quem);
     }
 }

@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using ZapEssencial;
+using ZapEssencial.Mensagens;
 using ZapEssencial.Protocolo;
 
 namespace Cliente
@@ -27,8 +28,8 @@ namespace Cliente
                 MessageBox.Show("Apelido é obrigatório");
                 return;
             }
-
-            servico = new Servico(new RepositorioEmArquivo(txtApelido.Text, Path.Combine(AppContext.BaseDirectory, "Contatos")), Path.Combine("C:\\Users\\", Environment.UserName, "\\.ZapIF\\Servidor\\mensageiro\\canal"));
+           
+            servico = new Servico("\\.ZapIF\\Servidor\\mensageiro\\canal", Path.Combine(AppContext.BaseDirectory, "Contatos"));
 
             try
             {
@@ -37,6 +38,11 @@ namespace Cliente
             catch (ServidorOfflineException ex)
             {
                 MessageBox.Show("Servidor está offline...\n\n" + ex.Message);
+                return;
+            }
+            catch(UsuarioEmUsoException)
+            {
+                MessageBox.Show("Apelido já foi usado...\n\n");
                 return;
             }
 

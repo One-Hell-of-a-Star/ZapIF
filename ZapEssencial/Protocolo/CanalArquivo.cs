@@ -8,6 +8,7 @@ namespace ZapEssencial.Protocolo
 {
     public class CanalArquivo : ICanal
     {
+        private const int cooldown = 100;
         public string Apelido { get; private set; }
         private string raiz;
         private Task timerLerCliente = Task.Delay(0),
@@ -41,7 +42,7 @@ namespace ZapEssencial.Protocolo
                 throw new CanalOcupadoException("");
             }
 
-            timerLerCliente = Task.Delay(300);
+            timerLerCliente = Task.Delay(cooldown);
             clienteOcupado = true;
 
             string? a = null;
@@ -75,7 +76,9 @@ namespace ZapEssencial.Protocolo
                 {
                     arquivo.Close();
                 }
-                File.WriteAllText(Path.Combine(raiz, Apelido + ".cli"), string.Empty);
+                if(!string.IsNullOrEmpty(a))
+                    File.WriteAllText(Path.Combine(raiz, Apelido + ".cli"), string.Empty);
+
                 clienteOcupado = false;
             }
             return a;
@@ -92,7 +95,7 @@ namespace ZapEssencial.Protocolo
                 throw new CanalOcupadoException("");
             }
 
-            timerEscreverCliente = Task.Delay(300);
+            timerEscreverCliente = Task.Delay(2*cooldown);
             clienteOcupado = true;
 
             Stream arquivo = null;
@@ -133,7 +136,7 @@ namespace ZapEssencial.Protocolo
                 throw new CanalOcupadoException("");
             }
 
-            timerLerServidor = Task.Delay(300);
+            timerLerServidor = Task.Delay(cooldown);
             servidorOcupado = true;
 
             string a = "";
@@ -167,7 +170,8 @@ namespace ZapEssencial.Protocolo
                 {
                     arquivo.Close();
                 }
-                File.WriteAllText(Path.Combine(raiz, Apelido + ".serv"), string.Empty);
+                if (!string.IsNullOrEmpty(a))
+                    File.WriteAllText(Path.Combine(raiz, Apelido + ".serv"), string.Empty);
                 servidorOcupado = false;
             }
             return a;
@@ -184,8 +188,8 @@ namespace ZapEssencial.Protocolo
                 throw new CanalOcupadoException("");
             }
 
-            timerEscreverServidor = Task.Delay(300);
-            clienteOcupado = true;
+            timerEscreverServidor = Task.Delay(2*cooldown);
+            servidorOcupado = true;
             Stream arquivo = null;
             StreamWriter escriba = null;
             try

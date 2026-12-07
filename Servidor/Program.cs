@@ -17,13 +17,14 @@ namespace Servidor
             string raizCanal = "\\.ZapIF\\Servidor\\mensageiro\\canal";
             string pastaDados = "\\.ZapIF\\Servidor\\";
 
-            RepositorioEmArquivo repositorio = new RepositorioEmArquivo("SISTEMA", pastaDados);
+            RepositorioEmArquivo repositorio = new RepositorioEmArquivo(pastaDados);
 
             if (!Directory.Exists(raizCanal))
                 Directory.CreateDirectory(raizCanal);
 
 
             HashSet<CanalArquivo> canais = new HashSet<CanalArquivo>();
+            repositorio.Guardar("\n\nSERVIDOR INICIADO as " + DateTime.Now);
             Console.WriteLine("Pressione ENTER para sair...");
             Task a = Task.Run(() => { Console.ReadKey(); });
 
@@ -77,7 +78,7 @@ namespace Servidor
                             break;
 
                         case "ENVIAR":
-                            Console.WriteLine("Mensagem recebida com sucesso!");
+                            Console.WriteLine($"{coisos[0]}  {coisos[1]}  {coisos[2]}  {coisos[3]} {coisos[4]}");
                             break;
                         case "LISTAR":
                             if (usuariosOnline.Count == 0)
@@ -98,11 +99,11 @@ namespace Servidor
                             }
                             break;
                         case "FIGU":
+                            Console.WriteLine(coisos[0], coisos[1], coisos[2], coisos[3], coisos[4].Substring(0, 10));
                             break;
                         case "SAIR":
-                            usuariosOnline.Remove(c.Apelido);
-                            tasks.Add(EscreverComTimeout(c, "SUCESSO§"));
-                            removido = c;
+                            if(usuariosOnline.Remove(c.Apelido))
+                                removido = c;
                             ocorridos += "\n" + "Usuario " + c.Apelido + " saiu.";
                             break;
                     }
@@ -113,18 +114,22 @@ namespace Servidor
                 }
                 await Task.Delay(100);
             }
-            try
-            {
-                await Task.WhenAll(tasks);
-            }
-            catch (Exception ex) {
-                Console.WriteLine("\n" + ex + "\n");
-            }
+            
             repositorio.Guardar(ocorridos);
             foreach (string p in Directory.GetFiles(raizCanal))
                 File.Delete(p);
             Directory.Delete(raizCanal);
             Console.WriteLine("\n\nFeito com sucesso!\n\n"+ ocorridos);
+
+            try
+            {
+                await Task.WhenAll(tasks);
+                await Task.Delay(5000);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("\n" + ex + "\n");
+            }
         }
 
         static async Task EscreverComTimeout(CanalArquivo canal, string mensagem)

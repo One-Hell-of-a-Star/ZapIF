@@ -11,30 +11,28 @@ namespace ZapEssencial
     public class RepositorioEmArquivo : IRepositorioMensagens
     {
         AnalistaProtocolo Analista = new AnalistaProtocolo();
-        private string name;
         private readonly string CAMINHO;
         List<Mensagem> bala = new List<Mensagem>();
-        public RepositorioEmArquivo(string name, string c)
+        public RepositorioEmArquivo(string c)
         {
-            this.name = name;
             CAMINHO = c;
         }
 
         int MsgAdicionadas = 0;
-        public void Guardar(Mensagem m)
+        public void Guardar(Mensagem m, string destino)
         {
             Stream arquivo = null;
             StreamWriter escriba = null;
             try
             {
-                arquivo = File.Open(Path.Combine(CAMINHO, name + "_hist.msgs"), FileMode.Append);
+                arquivo = File.Open(Path.Combine(CAMINHO, destino + "_hist.msgs"), FileMode.Append);
                 escriba = new StreamWriter(arquivo);
 
-                escriba.WriteLine("ENVIAR§" + m.Protocolar(name));
+                escriba.WriteLine("ENVIAR§" + m.Protocolar(destino));
             }
             catch (Exception ex)
             {
-                throw new Exception("Não foi possivel guardar no historico");
+                throw new Exception("Não foi possivel guardar no historico", ex);
             }
             finally
             {
@@ -83,14 +81,14 @@ namespace ZapEssencial
             }
         }
 
-        public List<Mensagem> Listar()
+        public List<Mensagem> Listar(string quem)
         {
             List<Mensagem> a = new List<Mensagem>();
             Stream arquivo = null;
             StreamReader leitor = null;
             try
             {
-                arquivo = File.Open(Path.Combine(CAMINHO, name + "_hist.msgs"), FileMode.Open);
+                arquivo = File.Open(Path.Combine(CAMINHO, quem + "_hist.msgs"), FileMode.Open);
                 leitor = new StreamReader(arquivo);
 
                 while (!leitor.EndOfStream)

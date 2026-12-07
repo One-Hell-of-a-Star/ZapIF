@@ -33,16 +33,19 @@
             txtMensagem = new TextBox();
             btnEnviar = new Button();
             lstMemoria = new ListBox();
+            lblAtivos = new Label();
+            lblSalvos = new Label();
             SuspendLayout();
             // 
             // lstContatos
             // 
             lstContatos.FormattingEnabled = true;
             lstContatos.ItemHeight = 15;
-            lstContatos.Location = new Point(12, 12);
+            lstContatos.Location = new Point(12, 33);
             lstContatos.Name = "lstContatos";
-            lstContatos.Size = new Size(163, 199);
+            lstContatos.Size = new Size(163, 169);
             lstContatos.TabIndex = 0;
+            lstContatos.SelectedIndexChanged += lstContatos_SelectedIndexChanged;
             // 
             // pHistorico
             // 
@@ -73,16 +76,39 @@
             // 
             lstMemoria.FormattingEnabled = true;
             lstMemoria.ItemHeight = 15;
-            lstMemoria.Location = new Point(12, 236);
+            lstMemoria.Location = new Point(12, 251);
             lstMemoria.Name = "lstMemoria";
-            lstMemoria.Size = new Size(163, 199);
+            lstMemoria.Size = new Size(163, 184);
             lstMemoria.TabIndex = 4;
+            lstMemoria.SelectedIndexChanged += lstMemoria_SelectedIndexChanged;
+            // 
+            // lblAtivos
+            // 
+            lblAtivos.AutoSize = true;
+            lblAtivos.Font = new Font("Segoe UI", 12F);
+            lblAtivos.Location = new Point(12, 9);
+            lblAtivos.Name = "lblAtivos";
+            lblAtivos.Size = new Size(98, 21);
+            lblAtivos.TabIndex = 5;
+            lblAtivos.Text = "Seres Online";
+            // 
+            // lblSalvos
+            // 
+            lblSalvos.AutoSize = true;
+            lblSalvos.Font = new Font("Segoe UI", 12F);
+            lblSalvos.Location = new Point(12, 227);
+            lblSalvos.Name = "lblSalvos";
+            lblSalvos.Size = new Size(97, 21);
+            lblSalvos.TabIndex = 6;
+            lblSalvos.Text = "Seres Salvos";
             // 
             // FormPrincipal
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(800, 450);
+            Controls.Add(lblSalvos);
+            Controls.Add(lblAtivos);
             Controls.Add(lstMemoria);
             Controls.Add(btnEnviar);
             Controls.Add(txtMensagem);
@@ -90,6 +116,7 @@
             Controls.Add(lstContatos);
             Name = "FormPrincipal";
             Text = "FormPrincipal";
+            FormClosed += FormPrincipal_FormClosed;
             ResumeLayout(false);
             PerformLayout();
         }
@@ -101,5 +128,7 @@
         private TextBox txtMensagem;
         private Button btnEnviar;
         private ListBox lstMemoria;
+        private Label lblAtivos;
+        private Label lblSalvos;
     }
 }
