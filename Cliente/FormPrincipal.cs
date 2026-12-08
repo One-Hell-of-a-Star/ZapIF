@@ -199,7 +199,8 @@ namespace Cliente
             Panel linhaContainer = new Panel
             {
                 Width = pHistorico.Size.Width - 20,
-                Height = tamanho.Height + 60,
+                Height = 60,
+                //AutoSize = true,
                 Padding = new Padding(5)
             };
             
