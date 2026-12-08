@@ -85,8 +85,8 @@ namespace Cliente
             Panel linhaContainer = new Panel
             {
                 Width = pHistorico.Size.Width - 20,
-                //Height = 80,
-                AutoSize = true,
+                Height = 80,
+                //AutoSize = true,
                 Padding = new Padding(5)
             };
 
@@ -196,6 +196,13 @@ namespace Cliente
 
         private void ExibirSistema(DateTime dataHora, string texto)
         {
+            Panel linhaContainer = new Panel
+            {
+                Width = pHistorico.Size.Width - 20,
+                Height = tamanho.Height + 60,
+                Padding = new Padding(5)
+            };
+            
             Label aviso = new Label
             {
                 Text = $"{texto} ({dataHora:HH:mm})",
@@ -206,9 +213,9 @@ namespace Cliente
                 Width = pHistorico.Size.Width - 20,
                 Height = 30
             };
-
-            pHistorico.Controls.Add(aviso);
-            pHistorico.ScrollControlIntoView(aviso);
+            linhaContainer.Controls.Add(aviso);
+            pHistorico.Controls.Add(linhaContainer);
+            pHistorico.ScrollControlIntoView(linhaContainer);
         }
 
         private void CarregarMemoria()
