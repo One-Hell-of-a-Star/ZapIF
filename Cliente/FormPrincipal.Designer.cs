@@ -56,6 +56,7 @@
             pHistorico.Name = "pHistorico";
             pHistorico.Size = new Size(607, 394);
             pHistorico.TabIndex = 1;
+            pHistorico.AutoScroll = true;
             // 
             // txtMensagem
             // 
